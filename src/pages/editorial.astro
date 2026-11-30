@@ -11,6 +11,22 @@ const navItems = [
 
 const publicaciones = [
 	{
+		titulo: "El arte de conducir escuelas (I)",
+		tipo: "Libro",
+		anio: "2026",
+		descripcion: "En esta obra, nuestro Director Académico, Prof. Lic. Ricardo N. Luna, nos presenta su propuesta para hacer de la Gestión Directiva una herramienta eficaz de mejora. Basado en los aportes de Charles De Gaulle, nos introduce en el mundo de la estrategia aplicada al ámbito de la conducción educativa. Una producción imperdible para todo aquel que ejerce cargos directivos o aspira a ejercerlos. ¡Aprovechá este período de preventa con importantes descuentos!",
+		imagen: base + "images/publicaciones/el-arte-de-conducir-escuelas.png",
+		enlace: "https://forms.gle/5xHhS9Re1GaN2aB79",
+		enlaceTexto: "¡ADQUIRÍ EL TUYO AQUÍ!",
+	},
+	{
+		titulo: "Educar en tiempos de Transformación",
+		tipo: "Libro colaborativo",
+		anio: "2026",
+		descripcion: "En esta obra encontrarás grandes propuestas y reflexiones sobre el acto de educar en la actualidad, en una realidad atravesada por la tecnología y la transformación digital.",
+		imagen: base + "images/publicaciones/educar-en-tiempos-de-transformacion.png",
+	},
+	{
 		titulo: "Entre voces, puentes y aulas",
 		tipo: "Libro colaborativo",
 		anio: "2026",
@@ -100,6 +116,9 @@ const publicaciones = [
 						<span class="pub-tipo">{p.tipo} · {p.anio}</span>
 						<h3>{p.titulo}</h3>
 						{p.descripcion && <p class="pub-desc">{p.descripcion}</p>}
+						{p.enlace && (
+							<a href={p.enlace} class="btn btn-teal" target="_blank" rel="noopener noreferrer">{p.enlaceTexto}</a>
+						)}
 					</div>
 				</article>
 			))}
@@ -165,9 +184,9 @@ const publicaciones = [
 			Una oportunidad para escribir, compartir y formar parte de una producción colectiva
 			que deja huella en la educación.
 		</p>
-		<p>Te invitamos a sumarte a nuestra convocatoria vigente para Setiembre-Octubre.</p>
+		<p>Te invitamos a sumarte a nuestra convocatoria vigente para Marzo 2027.</p>
 		<div class="cta-group">
-			<a href="https://forms.gle/X7m2KXs4AiJBQQxK8" class="btn btn-teal" target="_blank" rel="noopener noreferrer">¡Quiero sumarme!</a>
+			<a href="https://forms.gle/nwKJ1zzae1HRCfPj9" class="btn btn-teal" target="_blank" rel="noopener noreferrer">¡Quiero sumarme!</a>
 			<a
 				href="https://wa.me/5493516315102?text=QUIERO+INFORMACION+SOBRE+LA+PUBLICACION+COLABORATIVA&utm_source=chatgpt.com"
 				class="btn btn-outline-teal btn-whatsapp"

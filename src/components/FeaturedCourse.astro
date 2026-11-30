@@ -1,66 +1,98 @@
 ---
 const base = import.meta.env.BASE_URL;
-const schedule = [
-	{ date: "Sábado 14/11", time: "de 08:00 a 15:45" },
-	{ date: "Sábado 21/11", time: "de 08:00 a 15:45" },
-	{ date: "Sábado 28/11", time: "de 08:00 a 15:45" },
-	{ date: "Sábado 5/12", time: "de 08:00 a 15:45" },
+const courses = [
+	{
+		titulo: "Gestión Directiva: Toma de decisiones basada en evidencias – Nivel básico",
+		protocolo: "2026/SDFP-00001509",
+		schedule: [
+			{ date: "Sábado 20/02", time: "de 08:00 a 15:45" },
+			{ date: "Sábado 27/02", time: "de 08:00 a 15:45" },
+			{ date: "Sábado 06/03", time: "de 08:00 a 15:45" },
+			{ date: "Sábado 13/03", time: "de 08:00 a 15:45" },
+		],
+		evalDate: "Evaluación · Sábado 20/03",
+		evalTime: "a las 08:00",
+		link: "https://forms.gle/NEprx9ccnutLhzP47",
+	},
+	{
+		titulo: "Gestión Directiva: Inclusión y Convivencia desde el Enfoque de Bienestar Educativo",
+		protocolo: "2026/SDFP-00000797",
+		schedule: [
+			{ date: "Sábado 10/04", time: "de 08:00 a 15:30" },
+			{ date: "Sábado 17/04", time: "de 08:00 a 15:30" },
+			{ date: "Sábado 24/04", time: "de 08:00 a 15:30" },
+			{ date: "Sábado 08/05", time: "de 08:00 a 15:30" },
+		],
+		evalDate: "Evaluación · Sábado 15/05",
+		evalTime: "a las 09:00",
+		link: "https://forms.gle/ZgeNrupfQ9QWn89r7",
+	},
 ];
 ---
 
 <section id="formacion" class="featured">
-	<div class="container featured-grid">
-		<div class="featured-flyer">
-			<span class="flyer-tag">Oferente 733-0</span>
-			<h3>Curso</h3>
-			<h2>Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes</h2>
+	<div class="container featured-stack">
+		{courses.map((c) => (
+			<div class="featured-grid">
+				<div class="featured-flyer">
+					<span class="flyer-tag">Oferente 733-0</span>
+					<h3>Curso</h3>
+					<h2>{c.titulo}</h2>
 
-			<div class="flyer-badges">
-				<div class="badge">
-					<strong>50 horas</strong>
-					<span>Acredita — Resolución Oficial del Ministerio de Educación de Córdoba</span>
+					<div class="flyer-badges">
+						<div class="badge">
+							<strong>50 horas</strong>
+							<span>Acredita — Resolución Oficial del Ministerio de Educación de Córdoba</span>
+						</div>
+						<div class="badge protocolo">
+							<strong>Protocolo</strong>
+							<span>{c.protocolo}</span>
+						</div>
+					</div>
+
+					<p class="flyer-note">
+						Se dicta en las instalaciones del prestigioso Instituto Católico Superior
+					</p>
 				</div>
-				<div class="badge protocolo">
-					<strong>Protocolo</strong>
-					<span>2026/SDFP-00001396</span>
+
+				<div class="featured-details">
+					<h3 class="details-title">Cronograma presencial</h3>
+					<ul class="schedule-list">
+						{c.schedule.map((s) => (
+							<li>
+								<span class="schedule-date">{s.date}</span>
+								<span class="schedule-time">{s.time}</span>
+							</li>
+						))}
+						<li class="schedule-eval">
+							<span class="schedule-date">{c.evalDate}</span>
+							<span class="schedule-time">{c.evalTime}</span>
+						</li>
+					</ul>
+
+					<h3 class="details-title">Opciones de pago</h3>
+					<div class="payment-options">
+						<span>🏦 Por transferencia bancaria con importante descuento</span>
+						<span>💳 Cuotas autofinanciadas</span>
+						<span>📱 Más cuotas con Mercadopago</span>
+					</div>
+
+					<a href={c.link} class="btn btn-primary" target="_blank" rel="noopener noreferrer">Informes e inscripciones</a>
 				</div>
 			</div>
-
-			<p class="flyer-note">
-				Se dicta en las instalaciones del prestigioso Instituto Católico Superior
-			</p>
-		</div>
-
-		<div class="featured-details">
-			<h3 class="details-title">Cronograma presencial</h3>
-			<ul class="schedule-list">
-				{schedule.map((s) => (
-					<li>
-						<span class="schedule-date">{s.date}</span>
-						<span class="schedule-time">{s.time}</span>
-					</li>
-				))}
-				<li class="schedule-eval">
-					<span class="schedule-date">Evaluación · Sábado 12/12</span>
-					<span class="schedule-time">a las 08:00</span>
-				</li>
-			</ul>
-
-			<h3 class="details-title">Opciones de pago</h3>
-			<div class="payment-options">
-				<span>🏦 Por transferencia bancaria con importante descuento</span>
-				<span>💳 Cuotas autofinanciadas</span>
-				<span>📱 Más cuotas con Mercadopago</span>
-			</div>
-
-			<a href="https://forms.gle/UMwK87bR5dDfmAFT6" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Informes e inscripciones</a>
-		</div>
+		))}
 	</div>
 </section>
 
 <style>
 	.featured {
 		background: var(--cream);
+	}
+
+	.featured-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 40px;
 	}
 
 	.featured-grid {

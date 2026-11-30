@@ -14,12 +14,51 @@ const noticias = [
 	{
 		tag: "Formación",
 		theme: "coral",
-		title:
-			"Abrimos las inscripciones al curso “Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes”",
+		title: "Abrimos las inscripciones a los cursos de capacitación del 2027",
 		excerpt:
-			"Última capacitación del año con RESOLUCIÓN OFICIAL que acredita 50 hs reloj, en modalidad semipresencial, para todos los niveles y modalidades del sistema educativo. Se dicta en las instalaciones del Instituto Católico Superior. ¡CUPOS LIMITADOS!",
-		fecha: "Noviembre de 2026",
+			"Anticipándonos a los grandes desafíos y oportunidades del próximo ciclo lectivo, te presentamos dos cursos de Gestión con Resolución Oficial que acreditan 50 hs reloj cada uno, son de modalidad semipresencial y destinados a docentes en actividad de todos los niveles y modalidades del sistema educativo cordobés.",
+		fecha: "Diciembre de 2026",
 		href: base + "formacion#cursos-con-resolucion",
+	},
+	{
+		tag: "Formación",
+		theme: "coral",
+		title: "Llamado a Concursos Directivos y de Supervisión 2027",
+		excerpt:
+			"La UEPC informa que en el marco de las paritarias docentes se abrirán las convocatorias a concursos directivos y de supervisión en la provincia de Córdoba. Tenemos la mejor propuesta para vos.",
+		fecha: "Diciembre de 2026",
+		href: base + "formacion#gestion-directiva",
+	},
+	{
+		tag: "Editorial",
+		theme: "deep",
+		title: "Convocatoria a autores · Marzo de 2027",
+		excerpt:
+			"Te invitamos a ser un autor publicado junto a colegas de todos los rincones de la provincia. Sumate con tiempo y obtené grandes beneficios.",
+		fecha: "Diciembre de 2026",
+		href: base + "editorial#convertite-en-autor",
+	},
+	{
+		tag: "Institucional",
+		theme: "teal",
+		title: "Cerramos la inscripción de nuestro último curso de Gestión Directiva del año con récord de inscriptos",
+		excerpt:
+			"En las instalaciones del INCASUP estamos desarrollando la capacitación “Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes”, que ha suscitado enorme interés entre directivos y futuros directivos. ¡Gracias a todos por su participación!",
+		fecha: "Diciembre de 2026",
+		images: [
+			base + "images/noticias/gestion-directiva-conduciendo-auditorio.jpg",
+			base + "images/noticias/gestion-directiva-conduciendo-escenario.jpg",
+			base + "images/noticias/gestion-directiva-conduciendo-actividad.jpg",
+		],
+	},
+	{
+		tag: "Editorial",
+		theme: "deep",
+		title: "Nuevo libro de producción colaborativa",
+		excerpt:
+			"Pronto realizaremos la presentación de nuestro último libro “Educar en tiempos de Transformación”, que ha contado con la participación de docentes comprometidos de nuestra amada provincia. ¡No te pierdas la próxima edición!",
+		fecha: "Diciembre de 2026",
+		href: base + "editorial#publicaciones",
 	},
 	{
 		tag: "Institucional",
@@ -68,22 +107,16 @@ const noticias = [
 ];
 
 const convocatorias = [
-	{ fecha: "Sáb. 14/11", titulo: "1er Encuentro presencial · Curso de Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes · 8:00 a 15:45 hs" },
-	{ fecha: "Sáb. 21/11", titulo: "2do Encuentro presencial · Curso de Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes · 8:00 a 15:45 hs" },
-	{ fecha: "Sáb. 28/11", titulo: "3er Encuentro presencial · Curso de Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes · 8:00 a 15:45 hs" },
-	{ fecha: "Sáb. 5/12", titulo: "4to Encuentro presencial · Curso de Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes · 8:00 a 15:45 hs" },
-	{ fecha: "Sáb. 12/12", titulo: "Evaluación · Curso de Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes · 8:00 hs" },
-	{
-		fecha: "Sáb. 3/10",
-		titulo:
-			"Evaluación Final – Curso de Gestión Directiva: Inclusión y Convivencia desde el Enfoque del Bienestar Educativo",
-	},
-	{
-		fecha: "Jue. 7/10",
-		titulo:
-			"1er Encuentro Sincrónico de la Preparación para rendir Concursos Directivos en la Provincia de Córdoba",
-	},
-	{ fecha: "Mar. 15/10", titulo: "Webinario de Legislación y Normativa Escolar por Meet" },
+	{ fecha: "Sáb. 20/02", titulo: "1er Encuentro presencial · Curso de Gestión Directiva: Toma de decisiones basada en evidencias (Nivel básico) · 8:00 a 15:45 hs" },
+	{ fecha: "Sáb. 27/02", titulo: "2do Encuentro presencial · Curso de Gestión Directiva: Toma de decisiones basada en evidencias (Nivel básico) · 8:00 a 15:45 hs" },
+	{ fecha: "Sáb. 6/03", titulo: "3er Encuentro presencial · Curso de Gestión Directiva: Toma de decisiones basada en evidencias (Nivel básico) · 8:00 a 15:45 hs" },
+	{ fecha: "Sáb. 13/03", titulo: "4to Encuentro presencial · Curso de Gestión Directiva: Toma de decisiones basada en evidencias (Nivel básico) · 8:00 a 15:45 hs" },
+	{ fecha: "Sáb. 20/03", titulo: "Evaluación · Curso de Gestión Directiva: Toma de decisiones basada en evidencias (Nivel básico) · 8:00 hs" },
+	{ fecha: "Sáb. 10/04", titulo: "1er Encuentro presencial · Curso de Gestión Directiva: Inclusión y Convivencia desde el Enfoque de Bienestar Educativo · 8:00 a 15:30 hs" },
+	{ fecha: "Sáb. 17/04", titulo: "2do Encuentro presencial · Curso de Gestión Directiva: Inclusión y Convivencia desde el Enfoque de Bienestar Educativo · 8:00 a 15:30 hs" },
+	{ fecha: "Sáb. 24/04", titulo: "3er Encuentro presencial · Curso de Gestión Directiva: Inclusión y Convivencia desde el Enfoque de Bienestar Educativo · 8:00 a 15:30 hs" },
+	{ fecha: "Sáb. 8/05", titulo: "4to Encuentro presencial · Curso de Gestión Directiva: Inclusión y Convivencia desde el Enfoque de Bienestar Educativo · 8:00 a 15:30 hs" },
+	{ fecha: "Sáb. 15/05", titulo: "Evaluación · Curso de Gestión Directiva: Inclusión y Convivencia desde el Enfoque de Bienestar Educativo · 9:00 hs" },
 ];
 
 ---
@@ -141,7 +174,7 @@ const convocatorias = [
 			>
 				<span class="social-icon"><Icon name="facebook" /></span>
 				<span class="social-info">
-					<strong>844+</strong>
+					<strong>1600+</strong>
 					<span>Seguidores en Facebook</span>
 				</span>
 			</a>
@@ -153,7 +186,7 @@ const convocatorias = [
 			>
 				<span class="social-icon"><Icon name="instagram" /></span>
 				<span class="social-info">
-					<strong>5.700+</strong>
+					<strong>5.900+</strong>
 					<span>Seguidores en Instagram</span>
 				</span>
 			</a>

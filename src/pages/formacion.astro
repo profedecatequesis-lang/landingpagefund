@@ -5,7 +5,7 @@ import Icon from "../components/Icon.astro";
 
 const navItems = [
 	{ id: "cursos-con-resolucion", label: "Cursos con Resolución Oficial" },
-	{ id: "gestion-directiva", label: "Programa destacado" },
+	{ id: "gestion-directiva", label: "Concursos Directivos 2027" },
 	// { id: "seminarios", label: "Seminarios" }, // oculto por el momento
 	{ id: "webinarios", label: "Webinarios" },
 	// { id: "calendario-de-cursada", label: "Calendario de cursada" }, // oculto por el momento
@@ -14,6 +14,11 @@ const navItems = [
 ];
 
 const cursosDictados = [
+	{
+		anio: "2026",
+		titulo: "Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes",
+		detalle: "50 hs reloj – Semipresencial asincrónico – Protocolo 2026/SDFP-00001396",
+	},
 	{
 		anio: "2026",
 		titulo: "Gestión Directiva: Inclusión y Convivencia desde el Enfoque de Bienestar Educativo",
@@ -78,10 +83,19 @@ const cursosDictados = [
 
 const cursos = [
 	{
-		titulo: "Gestión Directiva: Conduciendo la Enseñanza y Potenciando Equipos Docentes",
+		titulo: "Gestión Directiva: Toma de decisiones basada en evidencias – Nivel básico",
 		horas: "50 hs",
 		modalidad: "Semipresencial asincrónico",
-		protocolo: "2026/SDFP-00001396",
+		protocolo: "2026/SDFP-00001509",
+		link: "https://forms.gle/NEprx9ccnutLhzP47",
+		cerrado: false,
+	},
+	{
+		titulo: "Gestión Directiva: Inclusión y Convivencia desde el Enfoque de Bienestar Educativo",
+		horas: "50 hs",
+		modalidad: "Semipresencial asincrónico",
+		protocolo: "2026/SDFP-00000797",
+		link: "https://forms.gle/ZgeNrupfQ9QWn89r7",
 		cerrado: false,
 	},
 ];
@@ -113,7 +127,7 @@ const cronograma = [
 	<section id="cursos-con-resolucion">
 		<span class="eyebrow">Cursos con Resolución Oficial</span>
 		<h2>Propuestas vigentes</h2>
-		<p>¡Último curso del año! ¡No te lo pierdas!</p>
+		<p>¡Nueva oferta de capacitación 2027! ¡Reservá tu lugar!</p>
 		<div class="course-list">
 			{cursos.map((c) => (
 				<article class="course-item">
@@ -130,7 +144,7 @@ const cronograma = [
 					{c.cerrado ? (
 						<span class="badge-cerrado">Inscripción cerrada</span>
 					) : (
-						<a href="https://forms.gle/UMwK87bR5dDfmAFT6" class="btn btn-primary" target="_blank" rel="noopener noreferrer">¡QUIERO INSCRIBIRME!</a>
+						<a href={c.link} class="btn btn-primary" target="_blank" rel="noopener noreferrer">INFORMES E INSCRIPCIONES</a>
 					)}
 				</article>
 			))}
@@ -138,25 +152,25 @@ const cronograma = [
 	</section>
 
 	<section id="gestion-directiva">
-		<span class="eyebrow">Programa destacado</span>
-		<h2>Preparación para rendir Concursos Directivos</h2>
+		<span class="eyebrow">Concursos Directivos 2027</span>
+		<h2>¡SE VIENEN LOS CONCURSOS DIRECTIVOS 2027!</h2>
 		<p>
-			La formación más completa para afrontar las instancias concursales en la selección de
-			cargos directivos para la Provincia de Córdoba. En dos niveles, inicial y avanzado,
-			conocerás las funciones y desarrollarás las capacidades requeridas para desempeñarte en
-			direcciones y vicedirecciones escolares de todos los niveles y modalidades del sistema
-			educativo. Bajo un formato ameno de clases sincrónicas nos proponemos acompañarte en tu
-			desarrollo profesional.
+			La Unión de Educadores de la Provincia de Córdoba (UEPC) ha informado que, en el marco
+			de las paritarias docentes, se procederá al llamado para Concursos Directivos y de
+			Supervisión para todos los niveles y modalidades del sistema educativo.
+		</p>
+		<p>
+			En Fundación Freinet, como siempre, nos anticipamos y tenemos la mejor propuesta para
+			vos. ¡Ampliá tus posibilidades de éxito con nosotros!
 		</p>
 		<div class="cta-group">
 			<a
-				href="https://wa.me/5493516315102?text=Quiero+informaci%C3%B3n+sobre+la+PREPARACI%C3%93N+PARA+RENDIR+CONCURSOS+DIRECTIVOS&utm_source=chatgpt.com"
-				class="btn btn-outline-teal btn-whatsapp"
+				href="https://forms.gle/gKyY5zHhDf9nJtrX6"
+				class="btn btn-primary"
 				target="_blank"
 				rel="noopener noreferrer"
 			>
-				<Icon name="whatsapp" />
-				Contactanos
+				¡QUIERO PARTICIPAR!
 			</a>
 		</div>
 	</section>
