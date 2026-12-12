@@ -1,0 +1,299 @@
+---
+import SectionLayout from "../layouts/SectionLayout.astro";
+
+const navItems = [
+	{ id: "datos-curso", label: "Datos del curso" },
+	{ id: "formulario-inscripcion", label: "Inscripción" },
+];
+const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
+---
+
+<SectionLayout
+	title="Fundación Freinet"
+	description="Inscripción a los cursos de la Fundación Freinet."
+	eyebrow="Inscripción"
+	heroTitle="Inscripción a cursos"
+	heroDescription="Completá tus datos para reservar tu lugar. La inscripción queda formalizada cuando la Fundación confirma tu admisión."
+	theme="coral"
+	navItems={navItems}
+>
+	<div id="inscripcion-app" data-api={apiUrl}>
+		<p id="estado-carga">Cargando información del curso…</p>
+	</div>
+</SectionLayout>
+
+<script>
+	const app = document.getElementById("inscripcion-app") as HTMLElement;
+	const API = (app.dataset.api ?? "").replace(/\/$/, "");
+	const slug = new URLSearchParams(location.search).get("curso") ?? "";
+
+	type Campo = {
+		key: string; type: string; label: string; required?: boolean; help?: string; options?: string[];
+		max?: number; visible_si?: { campo: string; contiene: string };
+	};
+
+	// Crea elementos de forma segura (texto siempre como textContent).
+	function h(tag: string, attrs: Record<string, string> = {}, ...hijos: (Node | string | null)[]) {
+		const el = document.createElement(tag);
+		for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+		for (const c of hijos) if (c !== null) el.append(c);
+		return el;
+	}
+
+	function mensaje(texto: string, cls = "") {
+		app.replaceChildren(h("p", { class: cls }, texto));
+	}
+
+	function datoFila(etiqueta: string, valor?: string | null) {
+		return valor ? h("div", { class: "dato" }, h("dt", {}, etiqueta), h("dd", {}, valor)) : null;
+	}
+
+	function bloqueCurso(c: any) {
+		const d = c.datos ?? {};
+		const crono = d.cronograma ?? {};
+		const sec = h("section", { id: "datos-curso", class: "inscripcion-curso" });
+		sec.append(h("span", { class: "eyebrow" }, d.tipo ?? "Curso"), h("h2", {}, c.titulo));
+		const dl = h("dl", { class: "datos" });
+		[
+			datoFila("Resolución", d.resolucion),
+			datoFila("Oferente", d.oferente),
+			datoFila("Acredita", d.horas),
+			datoFila("Modalidad", d.modalidad),
+			datoFila("Destinatarios", d.destinatarios),
+			datoFila("Capacitadores", d.capacitadores),
+			datoFila("Sede de dictado", d.sede),
+			datoFila(
+				"Cronograma presencial",
+				crono.presencial ? `${crono.presencial.join(", ")} ${crono.horario ?? ""}`.trim() : null,
+			),
+			datoFila("Evaluación", crono.evaluacion),
+		].forEach((f) => f && dl.append(f));
+		sec.append(dl);
+
+		if (c.opciones_pago?.length) {
+			const ul = h("ul", { class: "pagos" });
+			c.opciones_pago.forEach((o: any) => ul.append(h("li", {}, o.descripcion)));
+			sec.append(h("h3", {}, "Inversión"));
+			if (d.precio_lista) sec.append(h("p", {}, `Precio de lista: $ ${Number(d.precio_lista).toLocaleString("es-AR")}`));
+			sec.append(ul);
+			if (d.transferencia) {
+				const t = d.transferencia;
+				sec.append(
+					h("h3", {}, "Datos para el pago con transferencia"),
+					h("p", {}, `${t.banco} — ${t.titular} — CUIT ${t.cuit}`),
+					h("p", {}, `CBU: ${t.cbu} · Alias: ${t.alias}`),
+				);
+			}
+			if (d.mercadopago_link) {
+				sec.append(h("p", {}, h("a", { href: d.mercadopago_link, target: "_blank", rel: "noopener noreferrer" }, "Pagar con tarjeta por Mercado Pago")));
+			}
+		}
+		if (d.reembolso) sec.append(h("h3", {}, "Política de reembolso"), h("p", {}, d.reembolso));
+		if (d.sintesis) sec.append(h("h3", {}, "Síntesis de contenido"), h("p", {}, d.sintesis));
+		return sec;
+	}
+
+	function campoForm(c: Campo, opcionesPago: any[]) {
+		const wrap = h("div", { class: "campo", "data-campo": c.key });
+		const etiqueta = h("span", { class: "etiqueta" }, c.label + (c.required ? " *" : ""));
+		const err = h("small", { class: "error", "data-error": c.key });
+		const ayuda = c.help ? h("small", { class: "ayuda" }, c.help) : null;
+
+		if (c.type === "multi") {
+			const grp = h("div", { class: "opciones" });
+			(c.options ?? []).forEach((o) => {
+				grp.append(h("label", { class: "check" }, h("input", { type: "checkbox", name: c.key, value: o }), o));
+			});
+			wrap.append(etiqueta, grp);
+		} else if (c.type === "opcion_pago") {
+			const grp = h("div", { class: "opciones" });
+			opcionesPago.forEach((o) => {
+				grp.append(h("label", { class: "check" }, h("input", { type: "radio", name: c.key, value: o.codigo }), o.descripcion));
+			});
+			wrap.append(etiqueta, grp);
+		} else if (c.type === "terminos") {
+			// El texto se agrega aparte; acá solo la casilla.
+			wrap.append(h("label", { class: "check" }, h("input", { type: "checkbox", name: c.key, value: "on" }), c.label + " *"));
+		} else if (c.type === "file") {
+			wrap.append(h("label", {}, etiqueta, h("input", { type: "file", name: c.key, accept: ".jpg,.jpeg,.png,.pdf,image/*,application/pdf" })));
+		} else if (c.type === "textarea") {
+			wrap.append(h("label", {}, etiqueta, h("textarea", { name: c.key, rows: "4", maxlength: String(c.max ?? 1000) })));
+		} else {
+			const tipo = c.type === "email" ? "email" : c.type === "tel" || c.type === "digits" ? "text" : "text";
+			const inp = h("input", { type: tipo, name: c.key, maxlength: String(c.max ?? 200) });
+			if (c.type === "digits") inp.setAttribute("inputmode", "numeric");
+			wrap.append(h("label", {}, etiqueta, inp));
+		}
+		if (ayuda) wrap.append(ayuda);
+		wrap.append(err);
+		return wrap;
+	}
+
+	function aplicarVisibilidad(form: HTMLFormElement, esquema: Campo[]) {
+		esquema.forEach((c) => {
+			if (!c.visible_si) return;
+			const wrap = form.querySelector<HTMLElement>(`[data-campo="${c.key}"]`);
+			const origen = form.querySelectorAll<HTMLInputElement>(`[name="${c.visible_si.campo}"]`);
+			const visible = Array.from(origen).some((i) => i.checked && i.value === c.visible_si!.contiene);
+			if (wrap) wrap.hidden = !visible;
+		});
+	}
+
+	function mostrarErrores(form: HTMLFormElement, errores: Record<string, string>) {
+		form.querySelectorAll<HTMLElement>("[data-error]").forEach((e) => (e.textContent = ""));
+		let primero: HTMLElement | null = null;
+		for (const [k, msg] of Object.entries(errores)) {
+			const el = form.querySelector<HTMLElement>(`[data-error="${k}"]`);
+			if (el) {
+				el.textContent = msg;
+				primero ??= el;
+			}
+		}
+		const general = form.querySelector<HTMLElement>("[data-general]");
+		const sinCampo = Object.entries(errores).filter(([k]) => !form.querySelector(`[data-error="${k}"]`));
+		if (general) general.textContent = sinCampo.map(([, m]) => m).join(" ");
+		(primero ?? general)?.scrollIntoView({ behavior: "smooth", block: "center" });
+	}
+
+	async function iniciar() {
+		if (!slug) return mensaje("Elegí un curso desde la sección Formación para inscribirte.");
+		let curso: any;
+		try {
+			const r = await fetch(`${API}/api/cursos/${encodeURIComponent(slug)}/`);
+			if (r.status === 404) return mensaje("No encontramos ese curso.");
+			if (!r.ok) throw new Error(String(r.status));
+			curso = await r.json();
+		} catch {
+			return mensaje("No pudimos cargar la información del curso. Probá de nuevo en unos minutos o escribinos por WhatsApp.", "error");
+		}
+
+		app.replaceChildren(bloqueCurso(curso));
+
+		const sec = h("section", { id: "formulario-inscripcion" });
+		sec.append(h("span", { class: "eyebrow" }, "Inscripción"), h("h2", {}, "Completá tus datos"));
+
+		if (!curso.abierto) {
+			sec.append(h("p", {}, "La inscripción a este curso no está abierta por el momento. Escribinos para más información."));
+			return app.append(sec);
+		}
+
+		const aviso = curso.datos?.aviso_declaracion_jurada;
+		if (aviso) sec.append(h("p", { class: "aviso" }, "ATENCIÓN: " + aviso));
+		if (curso.datos?.aviso_gmail) sec.append(h("p", { class: "aviso" }, curso.datos.aviso_gmail));
+
+		const form = h("form", { class: "inscripcion-form", novalidate: "" }) as HTMLFormElement;
+		form.append(h("input", { type: "hidden", name: "curso", value: curso.slug }));
+		// Honeypot: oculto para personas, los bots suelen completarlo.
+		form.append(h("div", { class: "hp", "aria-hidden": "true" }, h("input", { type: "text", name: "sitio_web", tabindex: "-1", autocomplete: "off" })));
+
+		(curso.esquema as Campo[]).forEach((c) => {
+			if (c.type === "terminos") {
+				if (curso.terminos?.texto) {
+					form.append(h("h3", {}, "Términos y condiciones"), h("div", { class: "terminos", tabindex: "0" }, curso.terminos.texto));
+				}
+			}
+			form.append(campoForm(c, curso.opciones_pago));
+		});
+
+		const general = h("p", { class: "error", "data-general": "" });
+		const boton = h("button", { type: "submit", class: "btn btn-primary" }, "Enviar inscripción") as HTMLButtonElement;
+		form.append(general, boton);
+		sec.append(form);
+		app.append(sec);
+
+		form.addEventListener("change", () => aplicarVisibilidad(form, curso.esquema));
+		aplicarVisibilidad(form, curso.esquema);
+
+		form.addEventListener("submit", async (e) => {
+			e.preventDefault();
+			boton.disabled = true;
+			boton.textContent = "Enviando…";
+			mostrarErrores(form, {});
+			try {
+				const r = await fetch(`${API}/api/inscripciones/`, { method: "POST", body: new FormData(form) });
+				const j = await r.json().catch(() => ({}));
+				if (r.status === 201) {
+					app.replaceChildren(
+						h("section", { class: "exito" },
+							h("h2", {}, "¡Recibimos tu inscripción!"),
+							h("p", {}, "Te enviamos un correo de confirmación. Recordá que tu lugar queda confirmado cuando la Fundación verifique el pago y te avise por WhatsApp o correo electrónico."),
+							h("p", {}, "¡Muchas gracias por tu participación!")),
+					);
+					return window.scrollTo({ top: 0, behavior: "smooth" });
+				}
+				if (r.status === 429) mostrarErrores(form, { _: "Hiciste demasiados intentos. Esperá un rato y probá de nuevo." });
+				else mostrarErrores(form, j.errores ?? { _: "No pudimos enviar tu inscripción. Probá de nuevo." });
+			} catch {
+				mostrarErrores(form, { _: "No hay conexión con el servidor. Revisá tu internet y probá de nuevo." });
+			}
+			boton.disabled = false;
+			boton.textContent = "Enviar inscripción";
+		});
+	}
+
+	iniciar();
+</script>
+
+<style is:global>
+	#inscripcion-app .datos {
+		display: grid;
+		gap: 10px;
+		margin: 16px 0 24px;
+	}
+	#inscripcion-app .dato {
+		display: grid;
+		grid-template-columns: 190px 1fr;
+		gap: 12px;
+		padding: 10px 14px;
+		background: var(--teal-50);
+		border-radius: var(--radius);
+		font-size: 0.92rem;
+	}
+	#inscripcion-app .dato dt { font-weight: 700; color: var(--teal-800); }
+	#inscripcion-app .dato dd { margin: 0; }
+	#inscripcion-app .pagos { padding-left: 20px; display: grid; gap: 6px; }
+	#inscripcion-app .aviso {
+		background: #fff6e0;
+		border: 1px solid #f0d899;
+		border-radius: var(--radius);
+		padding: 12px 14px;
+		font-size: 0.9rem;
+	}
+	#inscripcion-app .inscripcion-form { display: flex; flex-direction: column; gap: 18px; margin-top: 20px; max-width: 640px; }
+	#inscripcion-app .campo label:not(.check) { display: flex; flex-direction: column; gap: 6px; }
+	#inscripcion-app .etiqueta { font-size: 0.88rem; font-weight: 700; color: var(--teal-900); }
+	#inscripcion-app .campo input[type="text"],
+	#inscripcion-app .campo input[type="email"],
+	#inscripcion-app .campo input[type="file"],
+	#inscripcion-app .campo textarea {
+		font-family: var(--font-sans);
+		font-size: 0.95rem;
+		padding: 11px 14px;
+		border-radius: var(--radius);
+		border: 1px solid var(--border);
+		width: 100%;
+	}
+	#inscripcion-app .campo input:focus,
+	#inscripcion-app .campo textarea:focus { outline: 2px solid var(--teal-600); outline-offset: 1px; }
+	#inscripcion-app .opciones { display: grid; gap: 8px; margin-top: 6px; }
+	#inscripcion-app .check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; font-weight: 400; }
+	#inscripcion-app .check input { margin-top: 4px; }
+	#inscripcion-app .ayuda { color: var(--ink-soft); font-size: 0.8rem; display: block; margin-top: 4px; }
+	#inscripcion-app .error { color: #b00020; font-size: 0.84rem; display: block; margin-top: 4px; }
+	#inscripcion-app .terminos {
+		max-height: 280px;
+		overflow: auto;
+		white-space: pre-wrap;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		padding: 14px;
+		font-size: 0.85rem;
+		background: #fff;
+	}
+	#inscripcion-app .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+	#inscripcion-app [hidden] { display: none !important; }
+	#inscripcion-app .inscripcion-form button { align-self: flex-start; }
+	@media (max-width: 600px) {
+		#inscripcion-app .dato { grid-template-columns: 1fr; gap: 2px; }
+	}
+</style>

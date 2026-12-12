@@ -12,7 +12,7 @@ const courses = [
 		],
 		evalDate: "Evaluación · Sábado 20/03",
 		evalTime: "a las 08:00",
-		link: "https://forms.gle/NEprx9ccnutLhzP47",
+		slug: "toma-de-decisiones",
 	},
 	{
 		titulo: "Gestión Directiva: Inclusión y Convivencia desde el Enfoque de Bienestar Educativo",
@@ -25,7 +25,7 @@ const courses = [
 		],
 		evalDate: "Evaluación · Sábado 15/05",
 		evalTime: "a las 09:00",
-		link: "https://forms.gle/ZgeNrupfQ9QWn89r7",
+		slug: "inclusion-y-convivencia",
 	},
 ];
 ---
@@ -77,7 +77,7 @@ const courses = [
 						<span>📱 Más cuotas con Mercadopago</span>
 					</div>
 
-					<a href={c.link} class="btn btn-primary" target="_blank" rel="noopener noreferrer">Informes e inscripciones</a>
+					<a href={base + "inscripcion?curso=" + c.slug} class="btn btn-primary">Informes e inscripciones</a>
 				</div>
 			</div>
 		))}

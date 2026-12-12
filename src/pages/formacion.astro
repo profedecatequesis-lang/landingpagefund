@@ -87,7 +87,7 @@ const cursos = [
 		horas: "50 hs",
 		modalidad: "Semipresencial asincrónico",
 		protocolo: "2026/SDFP-00001509",
-		link: "https://forms.gle/NEprx9ccnutLhzP47",
+		slug: "toma-de-decisiones",
 		cerrado: false,
 	},
 	{
@@ -95,7 +95,7 @@ const cursos = [
 		horas: "50 hs",
 		modalidad: "Semipresencial asincrónico",
 		protocolo: "2026/SDFP-00000797",
-		link: "https://forms.gle/ZgeNrupfQ9QWn89r7",
+		slug: "inclusion-y-convivencia",
 		cerrado: false,
 	},
 ];
@@ -144,7 +144,7 @@ const cronograma = [
 					{c.cerrado ? (
 						<span class="badge-cerrado">Inscripción cerrada</span>
 					) : (
-						<a href={c.link} class="btn btn-primary" target="_blank" rel="noopener noreferrer">INFORMES E INSCRIPCIONES</a>
+						<a href={base + "inscripcion?curso=" + c.slug} class="btn btn-primary">INFORMES E INSCRIPCIONES</a>
 					)}
 				</article>
 			))}
