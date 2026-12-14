@@ -3,11 +3,13 @@ const base = import.meta.env.BASE_URL;
 interface Props {
 	title?: string;
 	description?: string;
+	canonical?: string;
 }
 
 const {
 	title = "Fundación Freinet — Capacitación docente y gestión educativa",
 	description = "Capacitaciones con resolución oficial del Ministerio de Educación, asesoramiento educativo, servicios editoriales y formación para la gestión directiva. Córdoba, Argentina.",
+	canonical,
 } = Astro.props;
 ---
 
@@ -22,6 +24,7 @@ const {
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
 		<meta name="description" content={description} />
+		{canonical && <link rel="canonical" href={canonical} />}
 		<title>{title}</title>
 	</head>
 	<body>
