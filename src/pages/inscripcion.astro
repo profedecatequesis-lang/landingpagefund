@@ -30,9 +30,38 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 
 	type Campo = {
 		key: string; type: string; label: string; required?: boolean; help?: string; options?: string[];
-		min?: number; max?: number; grupo?: string; autocomplete?: string;
-		visible_si?: { campo: string; contiene: string };
-	};
+	min?: number; max?: number; grupo?: string; autocomplete?: string;
+	validar?: string; destacadas?: number; min_px?: number;
+	visible_si?: { campo: string; contiene: string };
+};
+
+/* ---------- reglas de validación (las mismas que aplica el servidor) ---------- */
+const RE = {
+	celular: /^(?!15)[1-9]\d{9}$/,
+	dni: /^[1-9]\d{6,7}$/,
+	cuil: /^(20|23|24|25|26|27|30|33|34)\d{9}$/,
+	cue: /^(\d{2})(\d{5})(\d{2})?$/,
+	nombre: /^\p{L}(?:[\p{L} '.\-])*$/u,
+	email: /^[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/,
+};
+const JURISDICCION = "14"; // Córdoba
+const PREFIJOS_PERSONA = ["20", "23", "24", "25", "26", "27"];
+
+/** CUIL/CUIT: formato (regex) + dígito verificador módulo 11. */
+function cuilValido(n: string) {
+	if (!RE.cuil.test(n)) return false;
+	const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+	const resto = 11 - (pesos.reduce((a, p, i) => a + p * Number(n[i]), 0) % 11);
+	if (resto === 10) return false;
+	return Number(n[10]) === (resto === 11 ? 0 : resto);
+}
+
+const ERRORES_DOMINIO: Record<string, string> = {
+	"gmial.com": "gmail.com", "gmai.com": "gmail.com", "gmil.com": "gmail.com", "gnail.com": "gmail.com",
+	"gmail.con": "gmail.com", "gmail.co": "gmail.com", "gmail.cm": "gmail.com", "gamil.com": "gmail.com",
+	"hotmial.com": "hotmail.com", "hotmal.com": "hotmail.com", "hotmail.con": "hotmail.com",
+	"yahooo.com": "yahoo.com", "yaho.com": "yahoo.com", "outlok.com": "outlook.com",
+};
 
 	/* ---------- utilidades ---------- */
 	function h(tag: string, attrs: Record<string, string> = {}, ...hijos: (Node | string | null)[]) {
@@ -131,7 +160,21 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 				errEl.textContent = "Formato no permitido. Subí una imagen JPG o PNG, o un PDF.";
 				return;
 			}
-			// Las fotos del celular pesan mucho: se reducen antes de subir.
+		// Una foto muy chica no sirve para verificar el documento.
+		if (c.min_px && file.type.startsWith("image/")) {
+			try {
+				const bmp = await createImageBitmap(file);
+				const lado = Math.min(bmp.width, bmp.height);
+				bmp.close?.();
+				if (lado < c.min_px) {
+					input.value = "";
+					vista.hidden = true;
+					errEl.textContent = "La imagen es demasiado chica o está muy recortada. Sacá la foto más cerca y que se lea bien.";
+					return;
+				}
+			} catch { /* el servidor revalida */ }
+		}
+		// Las fotos del celular pesan mucho: se reducen antes de subir.
 			if (file.type.startsWith("image/") && file.size > 1.2 * 1024 * 1024) {
 				try {
 					file = await reducirImagen(file);
@@ -195,8 +238,8 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 
 	function campoForm(c: Campo, opcionesPago: any[]) {
 		const wrap = h("div", { class: "campo", "data-campo": c.key });
-		const err = h("small", { class: "error", "data-error": c.key, role: "alert" });
-		const idc = `c-${c.key}`;
+	const idc = `c-${c.key}`;
+	const err = h("small", { class: "error", "data-error": c.key, id: `${idc}-error`, role: "alert" });
 		const requerido = c.required ? h("span", { class: "req", "aria-hidden": "true" }, " *") : null;
 		const etiqueta = (para?: string) => {
 			const l = h(para ? "label" : "span", para ? { class: "etiqueta", for: para } : { class: "etiqueta" }, c.label);
@@ -210,15 +253,22 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 				c.type === "multi"
 					? (c.options ?? []).map((o) => ({ valor: o, texto: o }))
 					: opcionesPago.map((o) => ({ valor: o.codigo, texto: o.descripcion }));
-			const grp = h("div", { class: "opciones", role: c.type === "multi" ? "group" : "radiogroup" });
-			opciones.forEach((o, i) =>
-				grp.append(
-					h("label", { class: "tarjeta" },
-						h("input", { type: c.type === "multi" ? "checkbox" : "radio", name: c.key, value: o.valor, id: i === 0 ? idc : "" }),
-						h("span", {}, o.texto)),
-				),
-			);
-			wrap.append(h("span", { class: "etiqueta", id: `${idc}-lbl` }, c.label, requerido?.cloneNode(true) ?? ""), grp);
+		const compacta = c.type === "multi" && opciones.length > 4;
+		const grp = h("div", { class: "opciones" + (compacta ? " dos-col" : ""), role: c.type === "multi" ? "group" : "radiogroup", "aria-labelledby": `${idc}-lbl` });
+		const tarjeta = (o: { valor: string; texto: string }, i: number) =>
+			h("label", { class: "tarjeta" },
+				h("input", { type: c.type === "multi" ? "checkbox" : "radio", name: c.key, value: o.valor, id: i === 0 ? idc : "" }),
+				h("span", {}, o.texto));
+		const visibles = c.type === "multi" && c.destacadas ? c.destacadas : opciones.length;
+		opciones.slice(0, visibles).forEach((o, i) => grp.append(tarjeta(o, i)));
+		wrap.append(h("span", { class: "etiqueta", id: `${idc}-lbl` }, c.label, requerido?.cloneNode(true) ?? ""));
+		if (ayuda && c.type === "multi") wrap.append(ayuda);
+		wrap.append(grp);
+		if (visibles < opciones.length) {
+			const resto = h("div", { class: "opciones dos-col" });
+			opciones.slice(visibles).forEach((o, i) => resto.append(tarjeta(o, visibles + i)));
+			wrap.append(h("details", { class: "mas-opciones" }, h("summary", {}, `Ver otras opciones (${opciones.length - visibles})`), resto));
+		}
 		} else if (c.type === "terminos") {
 			wrap.append(
 				h("label", { class: "tarjeta tarjeta-terminos" },
@@ -230,20 +280,22 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 		} else if (c.type === "textarea") {
 			wrap.append(etiqueta(idc), h("textarea", { name: c.key, id: idc, rows: "4", maxlength: String(c.max ?? 1000) }));
 		} else {
-			const numerico = c.type === "digits";
-			const inp = h("input", {
-				type: c.type === "email" ? "email" : "text", name: c.key, id: idc, maxlength: String(c.max ?? 200),
-				autocomplete: c.autocomplete ?? "off",
-			});
-			if (numerico) { inp.setAttribute("inputmode", "numeric"); inp.setAttribute("pattern", "[0-9]*"); }
+		const numerico = c.type === "digits" || c.type === "int";
+		const inp = h("input", {
+			type: c.type === "email" ? "email" : "text", name: c.key, id: idc,
+			maxlength: String(c.type === "int" ? String(c.max ?? 99).length : c.max ?? 200),
+			autocomplete: c.autocomplete ?? "off",
+		});
+		if (numerico) { inp.setAttribute("inputmode", "numeric"); inp.setAttribute("pattern", "[0-9]*"); }
+		if (c.validar === "cue") inp.setAttribute("inputmode", "numeric");
 			if (c.type === "email") { inp.setAttribute("inputmode", "email"); inp.setAttribute("autocapitalize", "off"); inp.setAttribute("spellcheck", "false"); }
-			else if (!numerico) inp.setAttribute("autocapitalize", "words");
-			if (ayuda) inp.setAttribute("aria-describedby", `${idc}-ayuda`);
+		else if (!numerico && c.validar !== "cue") inp.setAttribute("autocapitalize", c.validar === "nombre" ? "words" : "sentences");
+		inp.setAttribute("aria-describedby", (ayuda ? `${idc}-ayuda ` : "") + `${idc}-error`);
 			wrap.append(etiqueta(idc), inp);
 		}
-		if (ayuda) wrap.append(ayuda);
-		wrap.append(err);
-		return wrap;
+	if (ayuda && c.type !== "multi") wrap.append(ayuda);
+	wrap.append(err);
+	return wrap;
 	}
 
 	/* ---------- validación en el navegador (el servidor revalida todo) ---------- */
@@ -275,24 +327,66 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 			if (c.type === "opcion_pago") return "Elegí una opción de pago.";
 			return "Completá este campo.";
 		}
-		if (c.type === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v as string)) return "Ingresá un email válido.";
+		if (c.type === "email") {
+			const mail = v as string;
+			if (!RE.email.test(mail) || mail.length > 254) return "Ingresá un email válido, por ejemplo nombre@gmail.com.";
+		}
 		if (c.type === "digits") {
 			const solo = (v as string).replace(/[\s.\-]/g, "");
-			if (!/^\d+$/.test(solo)) return "Ingresá solo números.";
+			if (!/^\d+$/.test(solo)) return "Ingresá solo números, sin letras ni símbolos.";
 			if (solo.length < (c.min ?? 1) || solo.length > (c.max ?? 30)) {
-				return c.min === c.max ? `Debe tener ${c.min} dígitos.` : `Debe tener entre ${c.min} y ${c.max} dígitos.`;
+				const cant = c.min === c.max ? `${c.min} números` : `entre ${c.min} y ${c.max} números`;
+				return `Debe tener ${cant} (ahora tiene ${solo.length}).`;
+			}
+			if (c.validar === "celular" && !RE.celular.test(solo)) {
+				if (solo.startsWith("0")) return "Escribí la característica sin el 0 (por ejemplo 351 en lugar de 0351).";
+				if (solo.startsWith("15")) return "Escribí la característica (por ejemplo 351), no el 15.";
+				return "Revisá el número: característica sin el 0 y número sin el 15.";
+			}
+			if (c.validar === "dni" && !RE.dni.test(solo)) return "El DNI tiene 7 u 8 números, sin puntos.";
+			if (c.validar === "cuil") {
+				if (!cuilValido(solo)) return "El CUIL o CUIT no es válido: revisá que sean 11 números.";
+				const dni = String(valorDe(form, { key: "dni", type: "digits", label: "" }) ?? "").replace(/\D/g, "");
+				if (RE.dni.test(dni) && PREFIJOS_PERSONA.includes(solo.slice(0, 2)) && solo.slice(2, 10) !== dni.padStart(8, "0")) {
+					return "El CUIL no coincide con el DNI que escribiste. Revisá ambos números.";
+				}
 			}
 		}
+		if (c.type === "int") {
+			const n = v as string;
+			if (!/^\d{1,4}$/.test(n)) return "Ingresá solo un número entero, sin signos ni letras.";
+			if (Number(n) < (c.min ?? 0) || Number(n) > (c.max ?? 9999)) return `Ingresá un número entre ${c.min ?? 0} y ${c.max ?? 9999}.`;
+		}
+		if (c.validar === "nombre") {
+			const t = v as string;
+			if (t.length < 2 || !RE.nombre.test(t)) return "Usá solo letras (sin números ni símbolos).";
+		}
+		if (c.validar === "cue") {
+			const solo = (v as string).replace(/[\s.\-/]/g, "");
+			const m = /^\d+$/.test(solo) ? RE.cue.exec(solo) : null;
+			if (!m) return "El CUE tiene 7 números (por ejemplo 1400123) y, si corresponde, el anexo de 2 números (1400123-01).";
+			if (m[1] !== JURISDICCION) return `El CUE de una escuela de Córdoba empieza con ${JURISDICCION}.`;
+		}
 		return "";
+	}
+
+	/** Sugerencia no bloqueante: "gmial.com" → "gmail.com". */
+	function sugerenciaEmail(valor: string): string {
+		const [usuario, dominio] = valor.toLowerCase().split("@");
+		const bien = dominio && ERRORES_DOMINIO[dominio];
+		return bien ? `${usuario}@${bien}` : "";
 	}
 
 	function mostrarError(form: HTMLFormElement, key: string, msg: string) {
 		const el = form.querySelector<HTMLElement>(`[data-error="${key}"]`);
 		if (el) el.textContent = msg;
 		const wrap = form.querySelector<HTMLElement>(`[data-campo="${key}"]`);
-		wrap?.classList.toggle("con-error", Boolean(msg));
-		wrap?.querySelectorAll("input,textarea").forEach((i) => (msg ? i.setAttribute("aria-invalid", "true") : i.removeAttribute("aria-invalid")));
-	}
+	wrap?.classList.toggle("con-error", Boolean(msg));
+	const hayValor = Boolean(wrap?.querySelector<HTMLInputElement>("input[type=text],input[type=email],textarea")?.value.trim());
+	wrap?.classList.toggle("valido", !msg && hayValor);
+	wrap?.querySelectorAll("input,textarea").forEach((i) => (msg ? i.setAttribute("aria-invalid", "true") : i.removeAttribute("aria-invalid")));
+	if (msg) wrap?.querySelector("details.mas-opciones")?.setAttribute("open", "");
+}
 
 	/* ---------- borrador (se pierde al cerrar la pestaña; no guarda archivos) ---------- */
 	const claveBorrador = `inscripcion:${slug}`;
@@ -460,26 +554,58 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 				if (w) w.hidden = !esVisible(form, c);
 			});
 		}
-		form.addEventListener("input", (e) => {
-			const t = e.target as HTMLInputElement;
-			const c = esquema.find((x) => x.key === t.name);
-			if (c?.type === "digits") t.value = t.value.replace(/[^\d.\s-]/g, "");
-			guardarBorrador(form);
-		});
-		form.addEventListener("change", (e) => {
-			const t = e.target as HTMLInputElement;
-			aplicarVisibilidad();
-			guardarBorrador(form);
-			const c = esquema.find((x) => x.key === t.name);
-			if (c && form.querySelector(`[data-campo="${c.key}"]`)?.classList.contains("con-error")) mostrarError(form, c.key, validarCampo(form, c));
-		});
-		form.addEventListener("focusout", (e) => {
-			const t = e.target as HTMLInputElement;
-			const c = esquema.find((x) => x.key === t.name);
-			if (c && ["text", "email"].includes(t.type) && (t.value.trim() || form.querySelector(`[data-campo="${c.key}"]`)?.classList.contains("con-error"))) {
-				mostrarError(form, c.key, validarCampo(form, c));
-			}
-		});
+	const wrapDe = (key: string) => form.querySelector<HTMLElement>(`[data-campo="${key}"]`);
+	/** Valida y muestra el resultado de un campo (error o tilde verde). */
+	function revisar(c: Campo) {
+		mostrarError(form, c.key, validarCampo(form, c));
+		// El CUIL depende del DNI: si cambia uno, se revisa el otro (si ya tiene algo cargado).
+		const par = c.validar === "dni" ? "cuil" : null;
+		const cp = par && esquema.find((x) => x.validar === par);
+		if (cp && valorDe(form, cp)) mostrarError(form, cp.key, validarCampo(form, cp));
+	}
+	/** Aviso no bloqueante bajo el email ("¿Quisiste decir …@gmail.com?"). */
+	function avisoEmail(c: Campo) {
+		const wrap = wrapDe(c.key);
+		if (!wrap) return;
+		wrap.querySelector(".sugerencia")?.remove();
+		const inp = wrap.querySelector<HTMLInputElement>("input")!;
+		const sug = RE.email.test(inp.value) ? sugerenciaEmail(inp.value) : "";
+		if (!sug) return;
+		const usar = h("button", { type: "button", class: "link-btn" }, sug);
+		usar.addEventListener("click", () => { inp.value = sug; inp.dispatchEvent(new Event("input", { bubbles: true })); revisar(c); avisoEmail(c); });
+		wrap.querySelector(".error")?.after(h("small", { class: "sugerencia" }, "¿Quisiste decir ", usar, "?"));
+	}
+
+	form.addEventListener("input", (e) => {
+		const t = e.target as HTMLInputElement;
+		const c = esquema.find((x) => x.key === t.name);
+		if (c && (t.type === "text" || t.type === "email")) {
+			// Se descartan al escribir (o pegar) los caracteres que ese campo no admite.
+			if (c.type === "digits" || c.type === "int") t.value = t.value.replace(/\D/g, "");
+			else if (c.validar === "cue") t.value = t.value.replace(/[^\d-]/g, "");
+			else if (c.validar === "nombre") t.value = t.value.replace(/[^\p{L} '.\-]/gu, "");
+			// Una vez que el campo se tocó, el aviso se actualiza mientras escribe.
+			if (wrapDe(c.key)?.dataset.tocado) revisar(c);
+		}
+		guardarBorrador(form);
+	});
+	form.addEventListener("change", (e) => {
+		const t = e.target as HTMLInputElement;
+		aplicarVisibilidad();
+		guardarBorrador(form);
+		const c = esquema.find((x) => x.key === t.name);
+		if (c && wrapDe(c.key)?.classList.contains("con-error")) mostrarError(form, c.key, validarCampo(form, c));
+	});
+	// Al salir de un campo se valida en el acto.
+	form.addEventListener("focusout", (e) => {
+		const t = e.target as HTMLInputElement;
+		const c = esquema.find((x) => x.key === t.name);
+		if (!c || !["text", "email"].includes(t.type)) return;
+		const wrap = wrapDe(c.key);
+		if (wrap) wrap.dataset.tocado = "1";
+		revisar(c);
+		if (c.type === "email") avisoEmail(c);
+	});
 
 		// Aceptar términos recién tras leerlos hasta el final.
 		const caja = form.querySelector<HTMLElement>("#caja-terminos");
@@ -498,8 +624,9 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 			}
 		}
 
-		const recuperado = restaurarBorrador(form);
-		aplicarVisibilidad();
+	const recuperado = restaurarBorrador(form);
+	form.querySelectorAll<HTMLDetailsElement>("details.mas-opciones").forEach((d) => { d.open = Boolean(d.querySelector("input:checked")); });
+	aplicarVisibilidad();
 		if (recuperado) {
 			const aviso = h("div", { class: "aviso recuperado" }, "Recuperamos los datos que habías cargado (los archivos hay que volver a elegirlos). ");
 			const borrar = h("button", { type: "button", class: "link-btn" }, "Empezar de cero");
@@ -641,7 +768,25 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 	}
 	#inscripcion-app .tarjeta input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--coral, #c4143f); }
 	#inscripcion-app .tarjeta:has(input:checked) { border-color: var(--teal-600); background: var(--teal-50); }
-	#inscripcion-app .tarjeta:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+#inscripcion-app .tarjeta:has(input:disabled) { opacity: .6; cursor: not-allowed; }
+#inscripcion-app .etiqueta + .ayuda { margin: -2px 0 8px; }
+#inscripcion-app .mas-opciones { margin-top: 10px; }
+#inscripcion-app .mas-opciones > summary {
+	cursor: pointer; font-weight: 700; color: var(--teal-800); min-height: var(--toque); display: flex; align-items: center;
+	justify-content: center; gap: 8px; list-style: none; border: 1px dashed var(--teal-600); border-radius: var(--radius);
+	background: var(--teal-50); padding: 0 14px;
+}
+#inscripcion-app .mas-opciones > summary::-webkit-details-marker { display: none; }
+#inscripcion-app .mas-opciones > summary::before { content: "+"; font-size: 1.3rem; line-height: 1; }
+#inscripcion-app .mas-opciones[open] > summary::before { content: "−"; }
+#inscripcion-app .mas-opciones[open] > summary { margin-bottom: 4px; }
+#inscripcion-app .sugerencia { display: block; margin-top: 5px; font-size: 0.86rem; color: var(--ink); }
+
+/* Campo correcto: borde verde y tilde */
+#inscripcion-app .valido input[type="text"], #inscripcion-app .valido input[type="email"], #inscripcion-app .valido textarea {
+	border-color: #2e7d32; padding-right: 40px;
+	background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%232e7d32' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") no-repeat right 12px center / 20px;
+}
 
 	/* Carga de archivos */
 	#inscripcion-app .archivo-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
@@ -664,10 +809,10 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 	#inscripcion-app .archivo-nombre { flex: 1; min-width: 140px; font-size: 0.86rem; word-break: break-all; }
 
 	/* Términos */
-	#inscripcion-app .terminos {
-		max-height: 260px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--border);
-		border-radius: var(--radius); padding: 14px; font-size: 0.85rem; background: #fff; -webkit-overflow-scrolling: touch;
-	}
+#inscripcion-app .terminos {
+	height: clamp(340px, 60vh, 600px); overflow: auto; white-space: pre-wrap; border: 1px solid var(--border);
+	border-radius: var(--radius); padding: 16px; font-size: 0.92rem; line-height: 1.55; background: #fff; -webkit-overflow-scrolling: touch;
+}
 
 	/* Botonera (fija abajo en el celular) */
 	#inscripcion-app .acciones {
@@ -689,8 +834,11 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 		font-size: 2rem; display: flex; align-items: center; justify-content: center;
 	}
 
-	@media (max-width: 720px) {
-		#inscripcion-app .dato { grid-template-columns: 1fr; gap: 2px; }
+@media (min-width: 721px) {
+	#inscripcion-app .opciones.dos-col { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 720px) {
+	#inscripcion-app .dato { grid-template-columns: 1fr; gap: 2px; }
 		#inscripcion-app .puntos li span { display: none; }
 		#inscripcion-app .puntos li { padding-top: 4px; }
 		#inscripcion-app .acciones {
