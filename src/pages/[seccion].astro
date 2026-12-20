@@ -1,0 +1,20 @@
+---
+// Direcciones cortas de Formación: /cursos, /concursos, /webinarios, /dictados.
+// Muestran la página de Formación abierta en esa sección y la URL queda corta
+// (igual que /formacion/cursos). El canonical apunta a /formacion/ para no duplicar contenido.
+import FormacionPagina from "../components/FormacionPagina.astro";
+
+export function getStaticPaths() {
+	return [
+		{ params: { seccion: "cursos" }, props: { enfocar: "cursos-con-resolucion" } },
+		{ params: { seccion: "concursos" }, props: { enfocar: "gestion-directiva" } },
+		{ params: { seccion: "webinarios" }, props: { enfocar: "webinarios" } },
+		{ params: { seccion: "dictados" }, props: { enfocar: "cursos-ya-dictados" } },
+	];
+}
+
+const { enfocar } = Astro.props;
+const canonical = new URL(import.meta.env.BASE_URL + "formacion/", Astro.site).href;
+---
+
+<FormacionPagina enfocar={enfocar} canonical={canonical} />
