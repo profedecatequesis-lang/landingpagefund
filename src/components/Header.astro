@@ -12,15 +12,9 @@ const navLinks = [
 			// { label: "Memoria institucional", href: base + "institucional#memoria-institucional" }, // oculto por el momento
 		],
 	},
-	{
-		label: "Formación",
-		href: base + "cursos",
-		children: [
-			{ label: "Cursos con Resolución Oficial", href: base + "cursos" },
-			{ label: "Concursos Directivos 2027", href: base + "concursos" },
-			{ label: "Webinarios", href: base + "webinarios" },
-		],
-	},
+	{ label: "Cursos con Resolución", href: base + "cursos" },
+	{ label: "Concursos Directivos", href: base + "concursos" },
+	{ label: "Webinarios", href: base + "webinarios" },
 	{
 		label: "Asesoramiento",
 		href: base + "asesoramiento",
@@ -93,9 +87,10 @@ const navLinks = [
 				<nav class="mainnav" aria-label="Navegación principal">
 					<ul>
 						{navLinks.map((link, i) => (
-							<li class="has-dropdown">
+							<li class={link.children && "has-dropdown"}>
 								<div class="nav-item-row">
 									<a href={link.href}>{link.label}</a>
+									{link.children && (
 									<button
 										type="button"
 										class="dropdown-toggle"
@@ -105,7 +100,9 @@ const navLinks = [
 									>
 										<span class="chevron-icon" aria-hidden="true">▾</span>
 									</button>
+									)}
 								</div>
+								{link.children && (
 								<div class="dropdown" id={`dropdown-${i}`}>
 									<ul>
 										{link.children.map((child) => (
@@ -113,6 +110,7 @@ const navLinks = [
 										))}
 									</ul>
 								</div>
+								)}
 							</li>
 						))}
 					</ul>
@@ -188,7 +186,7 @@ const navLinks = [
 	});
 
 	window.addEventListener("resize", () => {
-		if (window.innerWidth > 900) {
+		if (window.innerWidth > 1100) {
 			closePanel();
 			document.querySelectorAll<HTMLElement>(".has-dropdown.is-expanded").forEach((li) => {
 				li.classList.remove("is-expanded");
@@ -348,7 +346,7 @@ const navLinks = [
 		padding: 0;
 	}
 
-	.has-dropdown {
+	.mainnav li {
 		position: relative;
 	}
 
@@ -362,16 +360,17 @@ const navLinks = [
 
 	.mainnav > ul > li > .nav-item-row > a {
 		display: block;
-		padding: 16px 20px;
+		padding: 16px 12px;
 		text-decoration: none;
-		font-size: 0.88rem;
+		font-size: 0.8rem;
+		white-space: nowrap;
 		font-weight: 700;
-		letter-spacing: 0.03em;
+		letter-spacing: 0.01em;
 		text-transform: uppercase;
 		color: #fff;
 	}
 
-	.has-dropdown:hover .nav-item-row > a,
+	.mainnav li:hover .nav-item-row > a,
 	.has-dropdown:focus-within .nav-item-row > a {
 		background: var(--teal-700);
 	}
@@ -453,7 +452,14 @@ const navLinks = [
 		cursor: pointer;
 	}
 
-	@media (max-width: 900px) {
+	/* Con siete secciones, el buscador no entra en pantallas medianas. */
+	@media (min-width: 1101px) and (max-width: 1299px) {
+		.searchbox {
+			display: none;
+		}
+	}
+
+	@media (max-width: 1100px) {
 		.navbar-inner {
 			flex-wrap: wrap;
 		}
