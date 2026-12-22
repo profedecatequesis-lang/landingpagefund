@@ -291,17 +291,20 @@ const ERRORES_DOMINIO: Record<string, string> = {
 			if (c.type === "email") { inp.setAttribute("inputmode", "email"); inp.setAttribute("autocapitalize", "off"); inp.setAttribute("spellcheck", "false"); }
 		else if (!numerico && c.validar !== "cue") inp.setAttribute("autocapitalize", c.validar === "nombre" ? "words" : "sentences");
 		inp.setAttribute("aria-describedby", (ayuda ? `${idc}-ayuda ` : "") + `${idc}-error`);
-			wrap.append(etiqueta(idc), inp);
 			if (c.anexo) {
+				// Casilla arriba; debajo, en la misma línea: CUE - anexo.
 				const esAnexo = h("input", { type: "checkbox", name: `${c.key}_es_anexo`, value: "on", id: `${idc}-es-anexo` });
 				const anexo = h("input", {
 					type: "text", name: `${c.key}_anexo`, id: `${idc}-anexo`, maxlength: "2", inputmode: "numeric", disabled: "",
-					autocomplete: "off", "aria-label": "Número de anexo (2 números)", placeholder: "01",
+					autocomplete: "off", "aria-label": "Número de anexo (2 números)", placeholder: "00",
 				});
 				inp.setAttribute("maxlength", "7");
-				wrap.append(h("div", { class: "anexo" },
-					h("label", { class: "tarjeta" }, esAnexo, h("span", {}, "La escuela es un anexo")),
-					h("label", { class: "anexo-num", for: `${idc}-anexo` }, h("span", {}, "Anexo"), anexo)));
+				wrap.append(
+					etiqueta(idc),
+					h("label", { class: "tarjeta anexo-casilla" }, esAnexo, h("span", {}, "La escuela es un anexo")),
+					h("div", { class: "cue-linea" }, inp, h("span", { class: "cue-guion", "aria-hidden": "true" }, "-"), anexo));
+			} else {
+				wrap.append(etiqueta(idc), inp);
 			}
 		}
 	if (ayuda && c.type !== "multi") wrap.append(ayuda);
@@ -905,9 +908,10 @@ function sugerenciaEmail(valor: string): string {
 	@media (prefers-reduced-motion: reduce) {
 		#inscripcion-app .barra > span { transition: none; }
 	}
-#inscripcion-app .anexo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
-#inscripcion-app .anexo .tarjeta { flex: 1 1 240px; }
-#inscripcion-app .anexo-num { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--teal-900); }
-#inscripcion-app .anexo-num input[type="text"] { width: 90px; text-align: center; }
-#inscripcion-app .anexo-num input:disabled { background: #eef1f1; cursor: not-allowed; }
+#inscripcion-app .anexo-casilla { margin-bottom: 8px; }
+#inscripcion-app .cue-linea { display: flex; align-items: center; gap: 8px; }
+#inscripcion-app .campo .cue-linea input[type="text"] { flex: 1 1 auto; min-width: 0; }
+#inscripcion-app .campo .cue-linea input[type="text"] + .cue-guion + input { flex: 0 0 96px; width: 96px; text-align: center; }
+#inscripcion-app .cue-guion { font-weight: 700; font-size: 1.3rem; color: var(--teal-900); }
+#inscripcion-app .cue-linea input:disabled { background: #eef1f1; cursor: not-allowed; }
 </style>
