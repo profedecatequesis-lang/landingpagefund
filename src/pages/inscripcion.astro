@@ -31,7 +31,7 @@ const apiUrl = import.meta.env.PUBLIC_API_URL ?? "http://localhost:8000";
 	type Campo = {
 		key: string; type: string; label: string; required?: boolean; help?: string; options?: string[];
 	min?: number; max?: number; grupo?: string; autocomplete?: string;
-	validar?: string; destacadas?: number; min_px?: number;
+	validar?: string; destacadas?: number; min_px?: number; anexo?: boolean;
 	visible_si?: { campo: string; contiene: string };
 };
 
@@ -292,6 +292,17 @@ const ERRORES_DOMINIO: Record<string, string> = {
 		else if (!numerico && c.validar !== "cue") inp.setAttribute("autocapitalize", c.validar === "nombre" ? "words" : "sentences");
 		inp.setAttribute("aria-describedby", (ayuda ? `${idc}-ayuda ` : "") + `${idc}-error`);
 			wrap.append(etiqueta(idc), inp);
+			if (c.anexo) {
+				const esAnexo = h("input", { type: "checkbox", name: `${c.key}_es_anexo`, value: "on", id: `${idc}-es-anexo` });
+				const anexo = h("input", {
+					type: "text", name: `${c.key}_anexo`, id: `${idc}-anexo`, maxlength: "2", inputmode: "numeric", disabled: "",
+					autocomplete: "off", "aria-label": "Número de anexo (2 números)", placeholder: "01",
+				});
+				inp.setAttribute("maxlength", "7");
+				wrap.append(h("div", { class: "anexo" },
+					h("label", { class: "tarjeta" }, esAnexo, h("span", {}, "La escuela es un anexo")),
+					h("label", { class: "anexo-num", for: `${idc}-anexo` }, h("span", {}, "Anexo"), anexo)));
+			}
 		}
 	if (ayuda && c.type !== "multi") wrap.append(ayuda);
 	wrap.append(err);
@@ -363,6 +374,11 @@ const ERRORES_DOMINIO: Record<string, string> = {
 		}
 		if ((c.validar === "lugar" || c.validar === "texto") && !/\p{L}.*\p{L}/u.test(v as string)) {
 			return c.validar === "lugar" ? "Escribí el nombre del lugar (con letras)." : "Completá este dato con letras.";
+		}
+		if (c.validar === "cue" && c.anexo && form.querySelector<HTMLInputElement>(`[name="${c.key}_es_anexo"]`)?.checked) {
+			const anexo = form.querySelector<HTMLInputElement>(`[name="${c.key}_anexo"]`)?.value ?? "";
+			if (!/^\d{7}$/.test(v as string)) return "Escribí los 7 números del CUE; el anexo va en su propio casillero.";
+			if (!/^\d{2}$/.test(anexo) || anexo === "00") return "Escribí los 2 números del anexo (del 01 al 99).";
 		}
 		if (c.validar === "cue") {
 			const solo = (v as string).replace(/[\s.\-/]/g, "");
@@ -570,7 +586,20 @@ function sugerenciaEmail(valor: string): string {
 			});
 		}
 	const wrapDe = (key: string) => form.querySelector<HTMLElement>(`[data-campo="${key}"]`);
-	/** Valida y muestra el resultado de un campo (error o tilde verde). */
+	/** El anexo y su casilla pertenecen al campo CUE. */
+		const campoDe = (nombre: string) =>
+			esquema.find((x) => x.key === nombre || (x.anexo && (nombre === `${x.key}_anexo` || nombre === `${x.key}_es_anexo`)));
+		/** El casillero del anexo se habilita solo si la escuela es anexo. */
+		function habilitarAnexo() {
+			esquema.filter((c) => c.anexo).forEach((c) => {
+				const casilla = form.querySelector<HTMLInputElement>(`[name="${c.key}_es_anexo"]`);
+				const num = form.querySelector<HTMLInputElement>(`[name="${c.key}_anexo"]`);
+				if (!casilla || !num) return;
+				num.disabled = !casilla.checked;
+				if (num.disabled) num.value = "";
+			});
+		}
+		/** Valida y muestra el resultado de un campo (error o tilde verde). */
 	function revisar(c: Campo) {
 		mostrarError(form, c.key, validarCampo(form, c));
 		// El CUIL depende del DNI: si cambia uno, se revisa el otro (si ya tiene algo cargado).
@@ -593,11 +622,11 @@ function sugerenciaEmail(valor: string): string {
 
 	form.addEventListener("input", (e) => {
 		const t = e.target as HTMLInputElement;
-		const c = esquema.find((x) => x.key === t.name);
+		const c = campoDe(t.name);
 		if (c && (t.type === "text" || t.type === "email")) {
 			// Se descartan al escribir (o pegar) los caracteres que ese campo no admite.
 			if (c.type === "digits" || c.type === "int") t.value = t.value.replace(/\D/g, "");
-			else if (c.validar === "cue") t.value = t.value.replace(/[^\d-]/g, "");
+			else if (c.validar === "cue") t.value = t.value.replace(/\D/g, "");
 			else if (c.validar === "nombre") t.value = t.value.replace(/[^\p{L} '.\-]/gu, "");
 			// Una vez que el campo se tocó, el aviso se actualiza mientras escribe.
 			if (wrapDe(c.key)?.dataset.tocado) revisar(c);
@@ -607,15 +636,18 @@ function sugerenciaEmail(valor: string): string {
 	form.addEventListener("change", (e) => {
 		const t = e.target as HTMLInputElement;
 		aplicarVisibilidad();
+		habilitarAnexo();
 		guardarBorrador(form);
-		const c = esquema.find((x) => x.key === t.name);
+		const c = campoDe(t.name);
 		if (c && wrapDe(c.key)?.classList.contains("con-error")) mostrarError(form, c.key, validarCampo(form, c));
 	});
 	// Al salir de un campo se valida en el acto.
 	form.addEventListener("focusout", (e) => {
 		const t = e.target as HTMLInputElement;
-		const c = esquema.find((x) => x.key === t.name);
+		const c = campoDe(t.name);
 		if (!c || !["text", "email"].includes(t.type)) return;
+		// Del CUE al anexo no se avisa todavía: se valida al salir de todo el campo.
+		if (c.anexo && wrapDe(c.key)?.contains(e.relatedTarget as Node | null)) return;
 		const wrap = wrapDe(c.key);
 		if (wrap) wrap.dataset.tocado = "1";
 		// Se muestra ya como va a quedar guardado.
@@ -645,12 +677,15 @@ function sugerenciaEmail(valor: string): string {
 		}
 
 	const recuperado = restaurarBorrador(form);
+		habilitarAnexo();
+		// El número de anexo se restaura después de habilitar su casillero.
+		if (recuperado) restaurarBorrador(form);
 	form.querySelectorAll<HTMLDetailsElement>("details.mas-opciones").forEach((d) => { d.open = Boolean(d.querySelector("input:checked")); });
 	aplicarVisibilidad();
 		if (recuperado) {
 			const aviso = h("div", { class: "aviso recuperado" }, "Recuperamos los datos que habías cargado (los archivos hay que volver a elegirlos). ");
 			const borrar = h("button", { type: "button", class: "link-btn" }, "Empezar de cero");
-			borrar.addEventListener("click", () => { sessionStorage.removeItem(claveBorrador); form.reset(); aplicarVisibilidad(); aviso.remove(); });
+			borrar.addEventListener("click", () => { sessionStorage.removeItem(claveBorrador); form.reset(); habilitarAnexo(); aplicarVisibilidad(); aviso.remove(); });
 			aviso.append(borrar);
 			form.prepend(aviso);
 		}
@@ -870,4 +905,9 @@ function sugerenciaEmail(valor: string): string {
 	@media (prefers-reduced-motion: reduce) {
 		#inscripcion-app .barra > span { transition: none; }
 	}
+#inscripcion-app .anexo { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+#inscripcion-app .anexo .tarjeta { flex: 1 1 240px; }
+#inscripcion-app .anexo-num { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--teal-900); }
+#inscripcion-app .anexo-num input[type="text"] { width: 90px; text-align: center; }
+#inscripcion-app .anexo-num input:disabled { background: #eef1f1; cursor: not-allowed; }
 </style>
