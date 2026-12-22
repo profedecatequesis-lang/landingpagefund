@@ -14,15 +14,11 @@ const navLinks = [
 	},
 	{
 		label: "Formación",
-		href: base + "formacion",
+		href: base + "cursos",
 		children: [
-			{ label: "Cursos con Resolución Oficial", href: base + "formacion/cursos" },
-			{ label: "Concursos Directivos 2027", href: base + "formacion#gestion-directiva" },
-			// { label: "Seminarios", href: base + "formacion#seminarios" }, // oculto por el momento
-			{ label: "Webinarios", href: base + "formacion#webinarios" },
-			// { label: "Calendario de cursada", href: base + "formacion#calendario-de-cursada" }, // oculto por el momento
-			// { label: "Certificaciones", href: base + "formacion#certificaciones" }, // oculto por el momento
-			{ label: "Cursos ya dictados", href: base + "formacion#cursos-ya-dictados" },
+			{ label: "Cursos con Resolución Oficial", href: base + "cursos" },
+			{ label: "Concursos Directivos 2027", href: base + "concursos" },
+			{ label: "Webinarios", href: base + "webinarios" },
 		],
 	},
 	{
@@ -71,7 +67,7 @@ const navLinks = [
 				<a href={base + "novedades#noticias"}>Noticias</a>
 				<a href={base + "novedades#proximas-convocatorias"}>Calendario</a>
 				<a href={base + "editorial#publicaciones"}>Publicaciones</a>
-				<a href={base + "formacion/cursos"}>Cursos</a>
+				<a href={base + "cursos"}>Cursos</a>
 				<a href={base + "contacto"}>Consultas</a>
 				<a href="https://cursosfreinet.moodlecloud.com" class="topbar-highlight" target="_blank" rel="noopener noreferrer">Campus Virtual</a>
 			</div>

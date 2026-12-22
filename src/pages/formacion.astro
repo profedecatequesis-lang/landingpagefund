@@ -1,5 +1,28 @@
 ---
-import FormacionPagina from "../components/FormacionPagina.astro";
+// La antigua página de Formación se separó en /cursos, /concursos y /webinarios.
+// Esta ruta solo redirige, para que no se rompan los enlaces que ya circulan.
+const base = import.meta.env.BASE_URL;
+const destinos = {
+	"#gestion-directiva": base + "concursos/",
+	"#webinarios": base + "webinarios/",
+	"#cursos-ya-dictados": base + "cursos/#cursos-ya-dictados",
+};
+const porDefecto = base + "cursos/";
 ---
 
-<FormacionPagina />
+<!doctype html>
+<html lang="es">
+	<head>
+		<meta charset="utf-8" />
+		<title>Fundación Freinet</title>
+		<meta name="robots" content="noindex" />
+		<link rel="canonical" href={new URL(porDefecto, Astro.site).href} />
+		<script is:inline define:vars={{ destinos, porDefecto }}>
+			location.replace(destinos[location.hash] ?? porDefecto);
+		</script>
+		<noscript><meta http-equiv="refresh" content={`0;url=${porDefecto}`} /></noscript>
+	</head>
+	<body>
+		<a href={porDefecto}>Ir a los cursos</a>
+	</body>
+</html>

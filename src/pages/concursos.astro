@@ -1,0 +1,51 @@
+---
+const base = import.meta.env.BASE_URL;
+import SectionLayout from "../layouts/SectionLayout.astro";
+
+const navItems = [
+	{ id: "gestion-directiva", label: "Concursos Directivos 2027" },
+];
+---
+
+<SectionLayout
+	title="Fundación Freinet"
+	description="Preparación para los Concursos Directivos 2027 en la Provincia de Córdoba."
+	eyebrow="Formación"
+	heroTitle="Concursos Directivos 2027"
+	heroDescription="Preparate con Fundación Freinet para los concursos directivos y de supervisión."
+	theme="coral"
+	navItems={navItems}
+>
+	<section id="gestion-directiva">
+		<span class="eyebrow">Concursos Directivos 2027</span>
+		<h2>¡SE VIENEN LOS CONCURSOS DIRECTIVOS 2027!</h2>
+		<p>
+			La Unión de Educadores de la Provincia de Córdoba (UEPC) ha informado que, en el marco
+			de las paritarias docentes, se procederá al llamado para Concursos Directivos y de
+			Supervisión para todos los niveles y modalidades del sistema educativo.
+		</p>
+		<p>
+			En Fundación Freinet, como siempre, nos anticipamos y tenemos la mejor propuesta para
+			vos. ¡Ampliá tus posibilidades de éxito con nosotros!
+		</p>
+		<div class="cta-group">
+			<a
+				href="https://forms.gle/gKyY5zHhDf9nJtrX6"
+				class="btn btn-primary"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				¡QUIERO PARTICIPAR!
+			</a>
+		</div>
+	</section>
+</SectionLayout>
+
+<style>
+	.cta-group {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-top: 8px;
+	}
+</style>
