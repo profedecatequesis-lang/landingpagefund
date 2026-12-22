@@ -361,6 +361,9 @@ const ERRORES_DOMINIO: Record<string, string> = {
 			const t = v as string;
 			if (t.length < 2 || !RE.nombre.test(t)) return "Usá solo letras (sin números ni símbolos).";
 		}
+		if ((c.validar === "lugar" || c.validar === "texto") && !/\p{L}.*\p{L}/u.test(v as string)) {
+			return c.validar === "lugar" ? "Escribí el nombre del lugar (con letras)." : "Completá este dato con letras.";
+		}
 		if (c.validar === "cue") {
 			const solo = (v as string).replace(/[\s.\-/]/g, "");
 			const m = /^\d+$/.test(solo) ? RE.cue.exec(solo) : null;
@@ -371,7 +374,19 @@ const ERRORES_DOMINIO: Record<string, string> = {
 	}
 
 	/** Sugerencia no bloqueante: "gmial.com" → "gmail.com". */
-	function sugerenciaEmail(valor: string): string {
+	function capitalizar(valor: string): string {
+	// Igual que el servidor: solo cambia palabras todas en minúscula o todas en mayúscula.
+	const particulas = ["de", "del", "la", "las", "los", "y", "e", "da", "das", "do", "dos", "van", "von", "di"];
+	return valor.trim().split(/\s+/).map((p, n) => {
+		if (p !== p.toLowerCase() && p !== p.toUpperCase()) return p;
+		const baja = p.toLowerCase();
+		if (n && particulas.includes(baja)) return baja;
+		if (/^(ii|iii|iv|vi|vii|viii|ix|xi|xii|xiii)$/.test(baja)) return baja.toUpperCase();
+		return baja.replace(/(^|[-'])(\p{L})/gu, (_, sep, letra) => sep + letra.toUpperCase());
+	}).join(" ");
+}
+
+function sugerenciaEmail(valor: string): string {
 		const [usuario, dominio] = valor.toLowerCase().split("@");
 		const bien = dominio && ERRORES_DOMINIO[dominio];
 		return bien ? `${usuario}@${bien}` : "";
@@ -603,6 +618,11 @@ const ERRORES_DOMINIO: Record<string, string> = {
 		if (!c || !["text", "email"].includes(t.type)) return;
 		const wrap = wrapDe(c.key);
 		if (wrap) wrap.dataset.tocado = "1";
+		// Se muestra ya como va a quedar guardado.
+		if (c.validar === "nombre" || c.validar === "lugar") {
+			t.value = capitalizar(t.value);
+			guardarBorrador(form);
+		}
 		revisar(c);
 		if (c.type === "email") avisoEmail(c);
 	});
