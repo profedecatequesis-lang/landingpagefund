@@ -1,0 +1,58 @@
+---
+const base = import.meta.env.BASE_URL;
+import SectionLayout from "../layouts/SectionLayout.astro";
+import Icon from "../components/Icon.astro";
+
+const navItems = [
+	{ id: "webinarios", label: "Webinarios" },
+];
+---
+
+<SectionLayout
+	title="Fundación Freinet"
+	description="Webinarios de Legislación y Normativa Escolar de la Fundación Freinet."
+	eyebrow="Formación"
+	heroTitle="Webinarios"
+	heroDescription="Encuentros sincrónicos cortos sobre temas concretos del trabajo docente y directivo."
+	theme="coral"
+	navItems={navItems}
+>
+	<section id="webinarios">
+		<span class="eyebrow">Webinarios</span>
+		<h2>Legislación y Normativa Escolar</h2>
+		<p>
+			En un formato de encuentros sincrónicos de dos horas de duración, te capacitamos en el
+			manejo del componente político-normativo que hace al ejercicio de la función docente y
+			directiva. Aprenderás sobre tus derechos y obligaciones, procedimiento administrativo
+			para reclamos, potestad sancionadora de la administración y garantías del debido proceso
+			en relación con la superioridad. Obtendrás material exclusivo que podrás adaptar a tu
+			práctica cotidiana y ganar confianza en el día a día de la profesión.
+		</p>
+		<div class="cta-group">
+			<a
+				href="https://wa.me/5493516315102?text=Quiero+informaci%C3%B3n+sobre+el+WEBINARIO+DE+LEGISLACION+Y+NORMATIVA+ESCOLAR&"
+				class="btn btn-outline-teal btn-whatsapp"
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				<Icon name="whatsapp" />
+				Contactanos
+			</a>
+		</div>
+	</section>
+</SectionLayout>
+
+<style>
+	.cta-group {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+		margin-top: 8px;
+	}
+
+	.btn-whatsapp {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+</style>
